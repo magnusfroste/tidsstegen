@@ -1,48 +1,55 @@
-# Slöjdverkstan – koncept
+# Tidsstegen – förr, nu och sedan
 
-**Mål (en sak):** barnet ska välja verktyg och material med förståelse för uppgift, säkerhet och
-hållbarhet.
+**Mål (en sak):** barnet ska kunna skilja på dåtid, nutid och framtid genom att lägga vardagliga
+saker i rätt ordning i tiden.
 
-**Målgrupp:** åk 4–6 (10–12 år). Kategorier: ämne Slöjd/Kreativt, ålder 3–6 (åk 4–6), typ Spel.
+**Målgrupp:** historia åk 1–3 (katalogen: 3–6, Spel, Alla enheter). Läses inte – allt är bilder,
+två till tre kort och en uppläst fråga.
 
-**Kärnmekanik:** en arbetsbänk ritas i kod. Barnet ser arbetsstycket (bräda med spik, tyg med
-brusten söm, hylla med böcker) och tre stora kort. Ett tryck = ett svar. Rätt svar ger en
-förklaring som säger *varför*, inte bara *vad*.
+**Kärnmekanik (touch först):** korten ligger blandade. Barnet trycker på det som är äldst, sedan
+näst äldst. Rätt kort flyttar upp i tidslinjen med en siffra; fel kort skakar och kostar ingenting.
+Nivå 1: två kort, "vilket är äldst?". Nivå 2: tre kort i ordning. Nivå 3: tre kort där det sista är
+något som prövas i dag och kanske blir vanligt i framtiden (drönarleverans, självkörande buss).
 
-**5-minuterssession:** 15 uppgifter i tre nivåer, cirka 5 minuter. Stjärna för varje uppgift som
-klaras utan fel; fel kostar ingen stjärna och efter två fel pulserar rätt svar.
+**Session:** tolv uppgifter, tre nivåer, ca 5 minuter. Stjärna bara när barnet svarar rätt på första
+försöket; efter två fel pulserar rätt kort.
 
-**Belöning barnet kan berätta om:** "Jag vet varför man inte håller handen framför sågen" och
-"Jag vet vad aluminiumburken blir".
+**Belöning barnet kan berätta om:** "Jag vet att baljan kom före tvättmaskinen och att brevet kom
+före mobilen."
 
-**Vad barnet lär:** verktygens namn och säkra användning; materials egenskaper (styvt, suger,
-isolerar, töjer); materials ursprung och miljöpåverkan; resurshushållning genom reparation och
-återbruk.
+**Vad barnet lär:** tidslinje och tidsbegreppen dåtid/nutid/framtid, och att vardagliga föremål
+berättar om hur människor levde förr.
 
-**Lgr22 (ordagrant ur kursplanen i slöjd åk 4–6):**
-- SL.4-6.1.1 "Metall, textil, trä och andra material. Materialens egenskaper, användningsområden och kombinationsmöjligheter med varandra."
-- SL.4-6.1.2 "Verktyg, redskap och maskiner, hur de benämns och hur de används på ett säkert och ändamålsenligt sätt."
-- SL.4-6.3.4 "Resurshushållning genom återbruk av material."
+**Lgr22 (historia åk 1–3):**
+- HI.1-3.4.4 – Tidslinjer och tidsbegreppen dåtid, nutid och framtid.
+- HI.1-3.2.2 – Hemortens historia och vad närområdets platser, byggnader och vardagliga föremål kan berätta om livet där under olika tider.
+- HI.1-3.1.2 – Skildringar av människors levnadsvillkor förr i tiden, till exempel i barnlitteratur, sånger och filmer. Minnen berättade av människor som lever nu.
 
-**Varför iPad:** allt ryms på en skärm, tre kort på en rad i liggande läge, inga gester, inga
-länkar ut, ljudet är förinspelat och kan stängas av. Fungerar utan ljud eftersom frågan alltid
-står skriven.
+**Varför iPad:** inga ord att läsa i spelplanen, två till tre stora kort per uppgift, allt ryms utan
+scroll i landskap och porträtt, ljudet är förrenderade mp3 (omni) och appen fungerar helt tyst.
 
-## Testplan (mätbara krav)
+## Testplan (mätbar)
+1. Spelbar med bara fingrar: alla tolv uppgifter går att lösa med tryck; ingen dra-eller-släpp.
+2. Allt ryms: `scrollHeight-innerHeight == 0` och `scrollWidth-innerWidth == 0` i 1024×768,
+   768×1024, 390×844 och 1440×900, både före och efter att förklaring och Nästa visas.
+3. Svenska i barnets nivå, "du", å ä ö; frågan både skriven och uppläst.
+4. Återkoppling + nytt försök: fel → "Inte den. Tänk efter: vad fanns först?", andra felet → rätt
+   kort pulserar; ingen bestraffning, ingen game over.
+5. Ingen inloggning, inga länkar ut, ingen reklam, ingen analytics utöver kottens kodsnutt.
+6. Korrekt fakta: ordningen är vedertagen svensk teknik- och vardagshistoria; inga årtal påstås i
+   spelplanen, och de årtal som nämns i vuxenrutan är belagda.
+7. Ljud: varje replik har en mp3; `grep -c speechSynthesis` i public/ ger 0.
+8. Kottens 80×80-hörn tomt i start, spel och slutskärm.
 
-1. Spelbart med bara fingrar: en hel session går att spela med `Input.dispatchTouchEvent`.
-2. Allt ryms: `scrollHeight - innerHeight == 0` och `scrollWidth - innerWidth == 0` vid
-   1024×768, 768×1024, 390×844 och 1440×900.
-3. Svensk text i barnets nivå, å ä ö, `lang="sv"`, "du" inte "ni".
-4. Återkoppling + nytt försök: fel svar ger ett försök till, aldrig game over.
-5. Ingen inloggning, reklam eller länkar ut; inga tredjepartsanrop utom kodsnutten.
-6. Korrekt fakta: varje förklaring bygger på kursplanens innehåll; inga påhittade siffror.
-7. Kottens hörn: inget legibelt i 80×80 px i övre vänstra hörnet, alla tre skärmlägen.
+## Testresultat (2026-12-08)
+- Hela sessionen 12/12 spelad lokalt via `__spel`-kroken genom alla tre nivåer till slutrutan
+  (12 stjärnor), felvägen prövad (två fel → puls på rätt kort, ingen stjärna).
+- 0 px scroll i alla fyra storlekar; minsta synliga tryckyta 52 px (ljudknappen), korten 495×492
+  på 1024×768.
+- 32 repliker, 32 mp3, 0 `speechSynthesis`.
+- Kortbild 1200×900 tagen från nivå 1 med ett placerat kort i tidslinjen.
 
-## Validering
-
-Konceptet bygger på den lucka som mättes fram i katalogen: 0 av 200 appar hade någon av de 20
-SL-punkterna, medan ämnet finns i Lgr22 med eget kunskapskrav. Mekaniken (arbetsstycke + tre kort)
-är beprövad i Kotten-familjen men innehållet är nytt: bedömning av verktyg och material i stället
-för faktapåståenden. Risk: textberoende för 10–12-åringar är acceptabelt enligt åldersbanden
-(3–6 får ha ≤12 ord och korta etiketter).
+## Källor
+Vedertagen svensk teknik- och vardagshistoria (tvättmaskinen i hemmen under 1900-talet,
+mikrovågsugnen på 1970-talet, mobiltelefonen från 1990-talet). Inga bilder eller figurer är
+kopierade; allt ritas i kod.
