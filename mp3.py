@@ -10,7 +10,7 @@ LJUD = os.path.join(HERE, "public", "ljud")
 os.makedirs(LJUD, exist_ok=True)
 
 D = json.loads(subprocess.check_output(["node", "-e",
-    "global.window={};require('./public/data.js');process.stdout.write(JSON.stringify(window.SLOJD))"],
+    "global.window={};require('./public/data.js');process.stdout.write(JSON.stringify(window.TIDS))"],
     cwd=HERE).decode())
 
 lines = [n["intro"] for n in D["NIVAER"]]

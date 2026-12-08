@@ -1,206 +1,176 @@
-/* Slöjdverkstan – spel. Verktyg, material och hållbarhet. Slöjd åk 4–6. */
+/* Tidsstegen – spel. Förr, nu och sedan. Historia åk 1–3. */
 (function () {
   "use strict";
-  var D = window.SLOJD;
-  var S = { niva: 1, idx: 0, stjarnor: 0, fel: 0, svarad: false, ljud: true };
+  var D = window.TIDS;
+  var S = { niva: 1, idx: 0, stjarnor: 0, fel: 0, placerade: 0, ljud: true };
 
   var $ = function (id) { return document.getElementById(id); };
   var hudniva = $("hudniva"), hudupg = $("hudupg"), hudstjarnor = $("hudstjarnor");
-  var fragrad = $("fragrad"), scen = $("scen"), svar = $("svar"), forklaring = $("forklaring");
-  var ljudknapp = $("ljudknapp");
+  var fragrad = $("fragrad"), kortrad = $("kortrad"), tidslinje = $("tidslinje");
+  var forklaring = $("forklaring"), ljudknapp = $("ljudknapp");
 
   function prata(t) { if (S.ljud && typeof window.__rost === "function") window.__rost(t); }
   function tyst() { if (typeof window.__rostStopp === "function") window.__rostStopp(); }
-  function skicka(namn, varde) { if (window.skolappar && window.skolappar.event) window.skolappar.event(namn, varde); }
+  function skicka(n, v) { if (window.skolappar && window.skolappar.event) window.skolappar.event(n, v); }
 
   function items() { return D.UPPGIFTER.filter(function (u) { return u.niva === S.niva; }); }
   function nu() { return items()[S.idx]; }
 
-  /* ---------- färger ---------- */
-  var P = "#f7f2e6", K = "#2f2a24", TRA = "#c49a62", TRA2 = "#a97b45", TRA3 = "#d9b078",
-      LJUS = "#e3cfb4", CREME = "#fffdf7", METALL = "#9aa3a8", METALL2 = "#c3cbd0",
-      BL = "#4a7fa5", ROD = "#b5533f", GRON = "#6f9a5f", GUL = "#e8b53a", HUD = "#e8b48c";
-
   /* ---------- ritverktyg ---------- */
-  function r(x, y, w, h, f, rx) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (rx ? ' rx="' + rx + '"' : '') + '/>'; }
-  function c(cx, cy, rad, f) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '" fill="' + f + '"/>'; }
-  function p(pts, f, op) { return '<polygon points="' + pts + '" fill="' + f + '"' + (op ? ' opacity="' + op + '"' : '') + '/>'; }
-  function lin(x1, y1, x2, y2, col, w, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + (w || 2) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
-  function txt(x, y, s, size, col, weight) {
-    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (size || 18) +
-      '" font-weight="' + (weight || 700) + '" fill="' + (col || K) + '">' + s + '</text>';
-  }
-  function svg(inner) { return '<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bild till frågan">' + inner + '</svg>'; }
+  var P = "#f7f2e6", K = "#2f2a24", TRA = "#c49a62", TRA2 = "#a97b45",
+      BL = "#4a7fa5", ROD = "#b5533f", GRON = "#6f9a5f", GUL = "#e8b53a",
+      MET = "#9aa3a8", MET2 = "#c3cbd0", HUD = "#e8b48c", VIT = "#fffdf7";
+  function R(x, y, w, h, f, rx) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (rx ? ' rx="' + rx + '"' : '') + '/>'; }
+  function C(cx, cy, r, f) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + f + '"/>'; }
+  function L(x1, y1, x2, y2, c, w, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + (w || 3) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+  function T(x, y, s, size, c) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (size || 14) + '" font-weight="700" fill="' + (c || K) + '">' + s + '</text>'; }
+  function golv(f) { return R(0, 118, 200, 42, f || "#e6dcc4"); }
 
-  /* arbetsbänk: vägg, bänkskiva, träyta */
-  function bank() {
-    return r(0, 0, 600, 400, "#efe6d2") +
-      lin(0, 250, 600, 250, "#ddd0b6", 2) +
-      r(0, 300, 600, 100, "#8d6136") +
-      r(0, 292, 600, 20, TRA2) + r(0, 292, 600, 8, "#c9a173") +
-      lin(40, 336, 560, 336, "#7a5230", 2) + lin(40, 362, 560, 362, "#7a5230", 2);
-  }
-  function planka(x, y, w, h, f) {
-    var s = r(x, y, w, h, f || TRA3, 3), i;
-    for (i = 1; i < 4; i++) s += lin(x + 12, y + h * i / 4, x + w - 12, y + h * i / 4, "#c9a173", 1.5);
-    return s;
-  }
-  function spik(x, y, lang) {
-    return r(x - 4, y, 8, lang, METALL) + p((x - 13) + "," + y + " " + (x + 13) + "," + y + " " + x + "," + (y - 9), METALL2) +
-      lin(x - 13, y, x + 13, y, METALL2, 3);
-  }
-  function skruv(x, y) {
-    return r(x - 5, y, 10, 58, METALL) + r(x - 14, y - 12, 28, 14, METALL2, 3) +
-      lin(x - 8, y - 5, x + 8, y - 5, K, 3) + lin(x, y - 12, x, y + 2, K, 3) +
-      lin(x - 5, y + 12, x + 5, y + 22, METALL2, 2) + lin(x - 5, y + 28, x + 5, y + 38, METALL2, 2) +
-      lin(x - 5, y + 44, x + 5, y + 52, METALL2, 2);
-  }
-
-  /* ---------- scenerna ---------- */
-  var SCENER = {
-    spik: function () {
-      return bank() + planka(110, 232, 340, 62) +
-        lin(120, 300, 440, 300, "#b98d5c", 2) +
-        spik(300, 186, 56) +
-        '<ellipse cx="300" cy="296" rx="46" ry="7" fill="#b98d5c" opacity=".7"/>';
+  var SCEN = {
+    balja: function () {
+      return golv() + R(40, 74, 120, 48, MET, 6) + R(46, 74, 108, 10, MET2, 4) +
+        R(70, 40, 60, 36, VIT, 4) + L(70, 58, 130, 58, "#dfe7ee", 2) + L(96, 76, 104, 118, "#dfe7ee", 2) +
+        '<path d="M56 84 q10 12 0 24" stroke="' + BL + '" stroke-width="3" fill="none"/>';
     },
-    saga: function () {
-      return bank() + planka(90, 228, 420, 66) +
-        lin(392, 214, 392, 310, K, 2, "10 8") +
-        p("392,214 420,214 406,228", "#8d6136") +
-        lin(360, 246, 420, 246, "#8d6136", 3) +
-        txt(392, 348, "sågsnitt", 16, "#5d4a33", 400);
+    tvattmaskin: function () {
+      return golv() + R(52, 34, 96, 92, VIT, 6) + R(58, 40, 84, 20, "#e6eef2", 4) +
+        C(100, 92, 30, "#cfdde5") + C(100, 92, 22, "#8fb6ca") + C(100, 92, 10, "#e6f2f7") +
+        C(64, 48, 4, GRON) + R(74, 44, 26, 8, "#dbe6ec", 3);
     },
-    tyg_klippa: function () {
-      return bank() +
-        '<path d="M120 220 q60 -26 120 0 t120 0 t120 0 v92 q-60 22 -120 0 t-120 0 t-120 0 z" fill="#9ec6d8"/>' +
-        '<path d="M120 220 q60 -26 120 0 t120 0 t120 0" stroke="#7fb2cf" stroke-width="3" fill="none"/>' +
-        lin(300, 196, 300, 318, CREME, 3, "9 7") +
-        c(340, 250, 6, CREME) + c(268, 268, 6, CREME) +
-        txt(300, 352, "kritstreck", 16, "#5d4a33", 400);
+    hink: function () {
+      return golv() + R(66, 62, 68, 54, MET2, 5) + R(66, 62, 68, 10, MET, 4) +
+        '<path d="M70 62 q30 -30 60 0" stroke="' + MET + '" stroke-width="4" fill="none"/>' +
+        R(60, 108, 80, 8, "#c9b79a", 3) + R(86, 40, 28, 22, "#a9c6d8", 3) + L(100, 40, 100, 30, "#a9c6d8", 3);
     },
-    som: function () {
-      return bank() +
-        '<path d="M130 214 q70 -22 140 0 t140 0 v104 q-70 24 -140 0 t-140 0 z" fill="#d8c3a5"/>' +
-        lin(130, 262, 410, 262, "#a8845c", 2, "12 8") +
-        '<path d="M250 250 q10 16 20 0" stroke="' + ROD + '" stroke-width="3" fill="none"/>' +
-        '<path d="M300 262 q12 18 24 0" stroke="' + ROD + '" stroke-width="3" fill="none"/>' +
-        '<path d="M352 256 q10 16 20 0" stroke="' + ROD + '" stroke-width="3" fill="none"/>' +
-        lin(196, 262, 226, 300, ROD, 3) + lin(226, 300, 214, 330, ROD, 3) +
-        txt(300, 356, "sömmen har gått upp", 16, "#5d4a33", 400);
+    kran: function () {
+      return golv() + R(40, 34, 16, 84, "#dbe6ec", 4) + R(56, 34, 70, 14, MET, 4) +
+        R(112, 48, 12, 22, MET, 3) + L(118, 70, 118, 88, BL, 5) + C(118, 94, 5, "#7fb2cf") +
+        R(140, 60, 30, 58, "#e8eef2", 4) + L(140, 74, 170, 74, "#cfdde5", 2);
     },
-    skruv: function () {
-      return bank() + planka(130, 238, 340, 58) + skruv(300, 176);
+    ljus: function () {
+      return golv() + R(88, 66, 24, 52, VIT, 3) + R(84, 112, 32, 8, MET2, 3) +
+        '<path d="M100 66 q-14 -16 0 -34 q14 18 0 34z" fill="' + GUL + '"/>' + C(100, 44, 5, "#f6d67a") +
+        L(100, 30, 100, 20, "#f0c14b", 2);
     },
-    hylla: function () {
-      var s = r(0, 0, 600, 400, "#efe6d2") + r(0, 300, 600, 100, "#e3d6bd") + planka(120, 236, 360, 20, TRA2);
-      var cols = [BL, ROD, GRON, GUL, "#7a5a9a"], i;
-      for (i = 0; i < 6; i++) {
-        s += r(140 + i * 52, 236 - (74 + (i % 3) * 16), 38, 74 + (i % 3) * 16, cols[i % 5], 2);
-      }
-      s += lin(120, 300, 120, 340, "#8d6136", 6) + lin(480, 300, 480, 340, "#8d6136", 6);
-      return s;
+    glodlampa: function () {
+      return golv() + C(100, 74, 32, "#f7e9b8") + C(100, 74, 24, "#fdf6dc") +
+        L(90, 62, 96, 76, "#e8c25a", 3) + L(110, 62, 104, 76, "#e8c25a", 3) + L(100, 58, 100, 80, "#e8c25a", 3) +
+        R(88, 104, 24, 16, MET2, 3) + R(90, 118, 20, 6, MET, 2) +
+        L(100, 42, 100, 26, MET, 3) + L(56, 74, 42, 74, "#e8c25a", 3) + L(144, 74, 158, 74, "#e8c25a", 3);
     },
-    vante: function () {
-      var s = r(0, 0, 600, 400, "#dfe9ef") + r(0, 300, 600, 100, "#f2f7fa");
-      var i, a;
-      for (i = 0; i < 7; i++) {
-        a = i * Math.PI / 3.5;
-        s += lin(500 + Math.cos(a) * 22, 86 + Math.sin(a) * 22, 500 + Math.cos(a) * 34, 86 + Math.sin(a) * 34, "#9fc0d0", 3);
-      }
-      s += '<path d="M230 130 q-30 0 -30 32 v34 q0 20 18 20 h10 v44 q0 26 28 26 h60 q28 0 28 -26 v-44 h10 q18 0 18 -20 v-34 q0 -32 -30 -32 h-20 v-14 q0 -16 -18 -16 h-16 q-18 0 -18 16 v14 z" fill="' + ROD + '"/>' +
-        r(238, 208, 96, 16, "#f0d7c4") + r(238, 244, 96, 16, "#f0d7c4") +
-        '<path d="M250 292 q30 14 60 0" stroke="#f0d7c4" stroke-width="4" fill="none"/>' +
-        txt(300, 356, "en vante", 17, "#4a5a62", 400);
-      return s;
+    ledlampa: function () {
+      return golv() + '<path d="M78 86 q22 -46 44 0 z" fill="' + VIT + '"/>' +
+        C(92, 78, 4, "#fdf3c4") + C(100, 74, 4, "#fdf3c4") + C(108, 78, 4, "#fdf3c4") +
+        R(94, 86, 12, 14, MET2, 3) + R(86, 100, 28, 6, MET, 2) +
+        L(100, 106, 100, 120, MET, 3) + R(74, 120, 52, 6, MET2, 3) +
+        T(100, 30, "LED", 16, GRON);
     },
-    handduk: function () {
-      var s = r(0, 0, 600, 400, "#eef2f3") + lin(110, 130, 490, 130, METALL, 8) +
-        r(110, 130, 20, 20, METALL, 4) + r(470, 130, 20, 20, METALL, 4) +
-        r(170, 130, 240, 190, CREME, 4) + r(170, 130, 240, 14, BL) + r(170, 190, 240, 10, BL) + r(170, 300, 240, 14, BL);
-      var i;
-      for (i = 0; i < 5; i++) s += c(210 + i * 44, 240, 7, "#dbe7ee");
-      for (i = 0; i < 4; i++) s += '<path d="M' + (196 + i * 60) + ' 330 q6 18 0 30 q-6 12 0 24" stroke="' + BL + '" stroke-width="3" fill="none" opacity=".65"/>';
-      return s;
+    griffeltavla: function () {
+      return golv() + R(38, 30, 124, 88, "#5d5a52", 4) + R(46, 38, 108, 72, "#3d4a42", 3) +
+        L(60, 60, 120, 60, "#e8e4d4", 3) + L(60, 76, 106, 76, "#e8e4d4", 3) + L(60, 92, 114, 92, "#e8e4d4", 3) +
+        R(150, 84, 8, 34, VIT, 3) + R(30, 118, 140, 8, TRA2, 3);
     },
-    smycke: function () {
-      return r(0, 0, 600, 400, "#efe6d2") + r(0, 300, 600, 100, "#e3d6bd") +
-        '<ellipse cx="300" cy="210" rx="120" ry="34" fill="none" stroke="' + METALL2 + '" stroke-width="14"/>' +
-        '<ellipse cx="300" cy="210" rx="120" ry="34" fill="none" stroke="#e9eef0" stroke-width="4"/>' +
-        c(300, 176, 16, "#f2f8fa") + p("300,150 308,170 300,190 292,170", "#cfe3ea") +
-        lin(300, 300, 300, 210, METALL, 3) +
-        txt(300, 356, "tunt men starkt", 17, "#5d4a33", 400);
+    surfplatta: function () {
+      return golv() + R(48, 26, 104, 96, "#3a3f44", 8) + R(56, 34, 88, 80, "#dfeef6", 4) +
+        R(64, 44, 40, 8, BL, 3) + R(64, 58, 72, 6, "#b9d3e2", 3) + R(64, 70, 60, 6, "#b9d3e2", 3) +
+        C(100, 100, 8, GRON) + C(100, 116, 3, "#8a949a");
     },
-    skjorta: function () {
-      var s = r(0, 0, 600, 400, "#fdf3df") + c(500, 90, 40, GUL);
-      var i, a;
-      for (i = 0; i < 10; i++) { a = i * Math.PI / 5; s += lin(500 + Math.cos(a) * 50, 90 + Math.sin(a) * 50, 500 + Math.cos(a) * 66, 90 + Math.sin(a) * 66, GUL, 4); }
-      s += '<path d="M240 120 l-90 40 24 52 44 -18 v130 h164 v-130 l44 18 24 -52 -90 -40 -30 30 h-60 z" fill="#a9c8b2"/>' +
-        '<path d="M270 120 q30 30 60 0" stroke="#7fa58a" stroke-width="4" fill="none"/>' +
-        lin(300, 150, 300, 320, "#7fa58a", 2, "8 6") +
-        txt(300, 356, "sval i värmen", 17, "#5d4a33", 400);
-      return s;
+    eld: function () {
+      return golv("#d8cbb0") + R(52, 112, 96, 10, "#8d6136", 4) + R(64, 120, 72, 8, "#7a5230", 4) +
+        '<path d="M100 116 q-30 -26 -6 -52 q2 20 16 22 q14 -18 6 -36 q28 30 14 52 q-8 14 -30 14z" fill="' + ROD + '"/>' +
+        '<path d="M100 108 q-14 -14 -2 -28 q2 12 10 14 q8 -10 4 -20 q14 18 6 30 q-6 8 -18 4z" fill="' + GUL + '"/>';
     },
-    bomull: function () {
-      var s = r(0, 0, 600, 400, "#dfe9ef") + r(0, 190, 600, 210, "#e6dcc4") +
-        p("0,200 600,200 600,232 0,232", "#9fc0d0") +
-        p("430,214 470,214 460,232 440,232", "#7a5a3a") + r(452, 196, 8, 20, "#7a5a3a");
-      var i;
-      for (i = 0; i < 5; i++) {
-        s += lin(70 + i * 70, 300, 70 + i * 70, 240, "#6f7a4a", 3) +
-          c(70 + i * 70, 232, 15, CREME) + c(58 + i * 70, 240, 11, "#f2f8fa") +
-          c(82 + i * 70, 240, 11, "#f2f8fa") + c(70 + i * 70, 250, 10, "#f2f8fa");
-      }
-      s += '<path d="M470 100 q26 34 0 60 q-26 -26 0 -60 z" fill="#7fb2cf"/>' +
-        txt(300, 372, "bomullsfält", 17, "#4a5a62", 400);
-      return s;
+    vedspis: function () {
+      return golv() + R(46, 40, 108, 80, "#4a4640", 4) + R(52, 46, 96, 8, "#6a665e", 2) +
+        C(74, 60, 12, "#2a2724") + C(126, 60, 12, "#2a2724") + R(74, 84, 52, 30, "#2a2724", 3) +
+        '<path d="M92 112 q8 -14 16 0 q-8 8 -16 0z" fill="' + GUL + '"/>' + R(30, 60, 16, 60, "#6a665e", 2);
     },
-    teak: function () {
-      var s = r(0, 0, 600, 400, "#dfe9ef") + r(0, 250, 600, 150, "#7f9a5e");
-      var i;
-      for (i = 0; i < 4; i++) {
-        var x = 70 + i * 110;
-        s += r(x - 8, 190, 16, 90, "#6b4b2e") + c(x, 170, 46, "#4f7a3a") + c(x - 34, 190, 30, "#5d8a4e") + c(x + 34, 190, 30, "#5d8a4e");
-      }
-      s += r(430, 330, 12, 22, "#8d6136") + r(392, 306, 96, 24, TRA3, 3) + r(392, 300, 12, 32, "#8d6136", 3) + r(476, 300, 12, 32, "#8d6136", 3) +
-        txt(300, 382, "tropisk regnskog", 17, "#3f4a2f", 400);
-      return s;
+    mikro: function () {
+      return golv() + R(44, 44, 112, 72, "#d9dde0", 5) + R(52, 52, 70, 56, "#3a3f44", 3) +
+        R(56, 56, 62, 48, "#8a6a4a", 2) + C(88, 80, 16, "#c9a97a") +
+        R(130, 54, 20, 10, "#9aa3a8", 2) + C(140, 74, 5, GRON) + R(130, 86, 20, 8, MET2, 2);
     },
-    aluminium: function () {
-      var s = r(0, 0, 600, 400, "#eef1e8") + r(0, 300, 600, 100, "#dde3d6");
-      s += r(180, 176, 52, 120, METALL2, 8) + r(180, 176, 52, 14, METALL, 4) + r(188, 196, 36, 44, "#f2f8fa", 3) +
-        r(256, 200, 52, 96, "#7fb2cf", 8) + r(256, 200, 52, 14, "#5d94b3", 4) + r(264, 218, 36, 34, "#f2f8fa", 3);
-      var i, a;
-      for (i = 0; i < 3; i++) {
-        a = -0.5 + i * 0.5;
-        s += '<path d="M' + (400 + i * 34) + ' 260 l18 -18 l18 18" stroke="' + GRON + '" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-          lin(418 + i * 34, 242, 418 + i * 34, 210, GRON, 5);
-      }
-      s += p("470,150 500,200 484,200 500,250 456,196 474,196", GUL) +
-        txt(300, 372, "samma burk, ny gång", 17, "#3f4a2f", 400);
-      return s;
+    brev: function () {
+      return golv() + R(44, 46, 112, 74, VIT, 3) + '<path d="M44 46 l56 42 l56 -42" fill="none" stroke="#c9b79a" stroke-width="3"/>' +
+        R(128, 34, 24, 26, "#dfe7ee", 2) + L(140, 34, 140, 26, MET, 2) + L(132, 40, 148, 40, "#b9c8d2", 2);
     },
-    laga: function () {
-      return bank() +
-        '<path d="M180 150 q-40 0 -40 34 l-10 96 q0 20 20 20 h30 l10 -60 v110 h40 v-110 h20 v110 h40 v-110 l10 60 h30 q20 0 20 -20 l-10 -96 q0 -34 -40 -34 z" fill="#c9a0a8"/>' +
-        lin(300, 200, 300, 300, "#8f6f78", 2, "10 8") +
-        '<path d="M286 236 q14 18 28 0" stroke="' + ROD + '" stroke-width="3" fill="none"/>' +
-        '<path d="M300 300 q16 22 32 4" stroke="' + ROD + '" stroke-width="3" fill="none"/>' +
-        lin(330, 306, 366, 336, ROD, 3) +
-        txt(300, 372, "en söm har brustit", 16, "#5d4a33", 400);
+    telefon: function () {
+      return golv() + R(52, 46, 76, 44, "#6a665e", 8) + R(58, 52, 64, 32, "#e8e4d4", 4) +
+        R(52, 30, 30, 20, "#4a4640", 8) + R(98, 30, 30, 20, "#4a4640", 8) +
+        '<path d="M124 50 q34 10 24 40 q-6 20 -30 22" stroke="' + K + '" stroke-width="4" fill="none"/>' +
+        '<path d="M30 56 q-8 34 20 46" stroke="' + K + '" stroke-width="4" fill="none"/>' + C(100, 68, 4, "#c9c4b8");
     },
-    saga_saker: function () {
-      return bank() + planka(80, 236, 440, 58) +
-        r(140, 216, 34, 84, METALL, 5) + r(130, 292, 54, 12, METALL2, 3) +
-        r(330, 210, 120, 16, METALL2, 3) + p("330,210 300,196 300,240 330,226", "#7d868b") +
-        p("450,218 500,206 500,232 450,226", "#8d6136") +
-        lin(378, 196, 378, 320, K, 2, "9 7") +
-        txt(300, 356, "listen sitter fast i tvingen", 16, "#5d4a33", 400);
+    mobil: function () {
+      return golv() + R(76, 22, 48, 96, "#3a3f44", 8) + R(81, 30, 38, 76, "#dfeef6", 3) +
+        R(88, 40, 24, 6, BL, 3) + R(88, 52, 18, 5, "#b9d3e2", 2) + C(100, 106, 4, "#8a949a") +
+        L(100, 12, 100, 4, MET, 2);
+    },
+    filmkamera: function () {
+      return golv() + R(48, 56, 76, 50, "#4a4640", 5) + C(86, 81, 18, "#2a2724") + C(86, 81, 9, "#7fb2cf") +
+        R(124, 66, 26, 30, "#4a4640", 3) + C(150, 81, 12, "#2a2724") +
+        R(64, 44, 24, 12, MET, 3) + R(58, 106, 56, 6, TRA2, 2);
+    },
+    digikamera: function () {
+      return golv() + R(50, 54, 100, 58, "#5a5f64", 6) + C(100, 83, 20, "#2a2724") + C(100, 83, 12, "#8fb6ca") +
+        R(60, 46, 20, 10, MET2, 3) + R(120, 60, 22, 14, "#dfeef6", 2) + C(136, 42, 4, ROD);
+    },
+    mobilkamera: function () {
+      return golv() + R(72, 22, 56, 96, "#3a3f44", 8) + R(78, 30, 44, 80, "#dfeef6", 3) +
+        R(84, 38, 32, 34, "#8fb6ca", 2) + C(100, 55, 11, "#5d94b3") + C(100, 55, 5, "#dff0f7") +
+        R(84, 80, 32, 5, "#b9d3e2", 2) + C(100, 100, 4, "#8a949a");
+    },
+    vagn: function () {
+      return golv() + C(140, 96, 22, TRA2) + C(140, 96, 8, TRA) +
+        R(56, 66, 60, 26, "#8d6136", 3) + L(56, 66, 44, 44, "#8d6136", 4) + L(116, 78, 140, 78, "#8d6136", 4) +
+        '<path d="M60 56 q-6 -22 12 -30 q6 10 18 8 q10 -4 12 8 q2 12 -12 14 z" fill="' + HUD + '"/>' +
+        L(58, 60, 58, 74, "#8d6136", 4) + L(70, 58, 70, 72, "#8d6136", 4);
+    },
+    buss: function () {
+      return golv() + R(34, 44, 132, 56, BL, 8) + R(42, 52, 34, 24, "#dff0f7", 3) +
+        R(82, 52, 34, 24, "#dff0f7", 3) + R(122, 52, 34, 24, "#dff0f7", 3) +
+        C(60, 104, 12, "#3a3f44") + C(140, 104, 12, "#3a3f44") + R(34, 92, 132, 8, "#3d6b8c", 2);
+    },
+    sjalvbus: function () {
+      return golv() + R(34, 44, 132, 56, GRON, 8) + R(42, 52, 34, 24, "#dff0f7", 3) +
+        R(82, 52, 34, 24, "#dff0f7", 3) + R(122, 52, 34, 24, "#dff0f7", 3) +
+        C(60, 104, 12, "#3a3f44") + C(140, 104, 12, "#3a3f44") +
+        C(100, 30, 12, "#dff0f7") + C(96, 28, 2, K) + C(104, 28, 2, K) + '<path d="M95 35 q5 4 10 0" stroke="' + K + '" stroke-width="2" fill="none"/>';
+    },
+    smarttvatt: function () {
+      return golv() + R(52, 34, 96, 92, VIT, 6) + R(58, 40, 60, 18, "#e6eef2", 4) +
+        C(100, 94, 26, "#cfdde5") + C(100, 94, 18, "#8fb6ca") +
+        R(124, 42, 18, 14, "#3a3f44", 2) + C(133, 49, 3, GUL) +
+        '<path d="M60 74 q14 -10 26 0" stroke="' + GRON + '" stroke-width="3" fill="none"/>';
+    },
+    smartkran: function () {
+      return golv() + R(40, 34, 16, 84, "#dbe6ec", 4) + R(56, 34, 70, 14, MET, 4) +
+        R(112, 48, 12, 22, MET, 3) + L(118, 70, 118, 86, BL, 5) +
+        '<path d="M140 40 h44 v30 h-44 z" fill="' + VIT + '" stroke="' + MET + '" stroke-width="2"/>' +
+        C(152, 56, 3, ROD) + R(160, 52, 18, 4, MET2, 2) + R(160, 60, 12, 4, MET2, 2);
+    },
+    affar: function () {
+      return golv() + R(30, 50, 140, 68, "#e6dcc4", 3) + R(30, 38, 140, 16, ROD, 3) +
+        R(44, 76, 36, 42, "#dbe6ec", 2) + R(90, 76, 36, 42, "#dbe6ec", 2) + R(136, 76, 26, 42, "#dbe6ec", 2) +
+        R(74, 20, 52, 18, VIT, 3) + T(100, 34, "ÖPPET", 11, ROD);
+    },
+    natbutik: function () {
+      return golv() + R(46, 28, 108, 78, "#3a3f44", 6) + R(54, 36, 92, 62, "#dfeef6", 3) +
+        R(62, 46, 34, 24, "#c9b79a", 2) + R(102, 46, 34, 8, BL, 2) + R(102, 60, 24, 6, "#b9d3e2", 2) +
+        C(120, 84, 10, GRON) + R(60, 112, 80, 8, "#8d6136", 3);
+    },
+    dronare: function () {
+      return golv("#dbe6ec") + R(80, 58, 40, 20, "#4a4640", 4) + L(80, 62, 56, 44, MET, 3) + L(120, 62, 144, 44, MET, 3) +
+        L(80, 74, 56, 92, MET, 3) + L(120, 74, 144, 92, MET, 3) +
+        '<ellipse cx="56" cy="42" rx="22" ry="5" fill="' + MET2 + '"/><ellipse cx="144" cy="42" rx="22" ry="5" fill="' + MET2 + '"/>' +
+        '<ellipse cx="56" cy="94" rx="22" ry="5" fill="' + MET2 + '"/><ellipse cx="144" cy="94" rx="22" ry="5" fill="' + MET2 + '"/>' +
+        R(88, 82, 24, 18, "#c9b79a", 2) + L(100, 78, 100, 70, MET, 2);
     }
   };
 
-  function rita(u) {
-    scen.innerHTML = svg(SCENER[u.ritning] ? SCENER[u.ritning]() : "");
+  function bild(rit) {
+    var f = SCEN[rit];
+    return '<svg viewBox="0 0 200 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+      (f ? f() : "") + '</svg>';
   }
 
   /* ---------- spel ---------- */
@@ -211,70 +181,83 @@
     return a;
   }
 
+  function tidslinjeRit(u) {
+    var s = "", i, n = u.kort.length;
+    s += '<div class="tl-linje"></div>';
+    for (i = 0; i < n; i++) {
+      s += '<div class="tl-steg" data-steg="' + i + '"><span class="tl-nr">' + (i + 1) + '</span>' +
+        '<span class="tl-ikon"></span></div>';
+    }
+    s += '<span class="tl-mark">' + (n > 1 ? "äldst → senast" : "äldst") + '</span>';
+    tidslinje.innerHTML = s;
+  }
+
   function visa() {
     var u = nu();
-    S.fel = 0; S.svarad = false;
+    S.fel = 0; S.placerade = 0;
     hudniva.textContent = "Nivå " + S.niva;
     hudupg.textContent = (S.idx + 1) + "/" + items().length;
     hudstjarnor.textContent = S.stjarnor + " ★";
     fragrad.textContent = u.fraga;
     forklaring.hidden = true; forklaring.textContent = "";
     $("nasta").hidden = true;
-    svar.innerHTML = "";
-    rita(u);
-    blanda(u.alt.length).forEach(function (i) {
+    tidslinjeRit(u);
+    kortrad.innerHTML = "";
+    kortrad.dataset.antal = u.kort.length;
+    blanda(u.kort.length).forEach(function (i) {
       var b = document.createElement("button");
-      b.className = "kort"; b.dataset.i = i; b.textContent = u.alt[i];
-      b.setAttribute("aria-label", u.alt[i]);
-      b.addEventListener("click", function () { svara(i); });
-      svar.appendChild(b);
+      b.className = "kort"; b.dataset.i = i;
+      b.innerHTML = bild(u.kort[i].rit) + '<span class="kort-namn">' + u.kort[i].namn + '</span>';
+      b.setAttribute("aria-label", u.kort[i].namn);
+      b.addEventListener("click", function () { tryck(i, b); });
+      kortrad.appendChild(b);
     });
     setTimeout(function () { prata(u.fraga); }, 600);
   }
 
-  function markera(i, klass) {
-    var b = svar.querySelector('[data-i="' + i + '"]');
-    if (b) b.classList.add(klass);
-  }
-
-  function svara(i) {
+  function tryck(i, b) {
     var u = nu();
-    if (S.svarad) return;
-    if (i === u.r) {
-      S.svarad = true;
-      if (S.fel === 0) S.stjarnor++;
-      hudstjarnor.textContent = S.stjarnor + " ★";
-      markera(i, "ratt");
-      forklaring.textContent = D.RATT + " " + u.forklaring; forklaring.hidden = false;
-      prata(D.RATT + " " + u.forklaring);
-      visaNasta();
+    if (S.placerade >= u.kort.length) return;
+    if (b.classList.contains("placerad")) return;
+    if (i === S.placerade) {
+      b.classList.add("placerad");
+      b.classList.remove("fel", "puls");
+      var m = document.createElement("span");
+      m.className = "kort-nr"; m.textContent = S.placerade + 1;
+      b.appendChild(m);
+      var steg = tidslinje.querySelector('[data-steg="' + S.placerade + '"]');
+      if (steg) { steg.classList.add("fylld"); steg.querySelector(".tl-ikon").innerHTML = bild(u.kort[i].rit); }
+      S.placerade++;
+      if (S.placerade >= u.kort.length) klart(u);
     } else {
       S.fel++;
-      markera(i, "fel");
+      b.classList.add("fel");
+      setTimeout(function () { b.classList.remove("fel"); }, 600);
       if (S.fel === 1) {
         forklaring.textContent = D.FEL1; forklaring.hidden = false;
         prata(D.FEL1);
       } else {
-        markera(u.r, "puls");
-        forklaring.textContent = D.FEL2 + " " + u.forklaring; forklaring.hidden = false;
+        var ratt = kortrad.querySelector('[data-i="' + S.placerade + '"]');
+        if (ratt) ratt.classList.add("puls");
+        forklaring.textContent = D.FEL2; forklaring.hidden = false;
         prata(D.FEL2);
         skicka("hint");
-        S.svarad = true;
-        visaNasta();
       }
     }
   }
 
-  function visaNasta() {
+  function klart(u) {
+    if (S.fel === 0) S.stjarnor++;
+    hudstjarnor.textContent = S.stjarnor + " ★";
+    forklaring.textContent = D.RATT + " " + u.forklaring;
+    forklaring.hidden = false;
+    prata(D.RATT + " " + u.forklaring);
     var b = $("nasta");
     b.hidden = false;
     b.textContent = (S.idx === items().length - 1) ? "Klar" : "Nästa";
-    b.focus({ preventScroll: true });
   }
 
   function nasta() {
-    if (!S.svarad) return;
-    S.svarad = false;
     $("nasta").hidden = true;
     tyst();
     S.idx++;
@@ -285,7 +268,7 @@
   function nivaKlar() {
     $("spela").hidden = true;
     $("niva-titel").textContent = S.niva < 3 ? D.NIVA_KLAR : D.ALLA_KLARA;
-    $("niva-stjarnor").textContent = "5 uppgifter gjorda · " + S.stjarnor + " stjärnor";
+    $("niva-stjarnor").textContent = items().length + " uppgifter gjorda · " + S.stjarnor + " stjärnor";
     $("nivaklar").hidden = false;
     prata(D.NIVA_KLAR);
     skicka("level", S.niva);
@@ -303,14 +286,14 @@
 
   function slut() {
     $("slutskarm").hidden = false;
-    $("slut-stjarnor").textContent = "★ " + S.stjarnor + " av 15";
+    $("slut-stjarnor").textContent = "★ " + S.stjarnor + " av " + D.UPPGIFTER.length;
     prata(D.ALLA_KLARA + " " + D.SLUT_RAD);
-    skicka("round_done", Math.round(S.stjarnor / 15 * 100));
+    skicka("round_done", Math.round(S.stjarnor / D.UPPGIFTER.length * 100));
   }
 
   function starta() {
     var ljud = S.ljud;
-    S = { niva: 1, idx: 0, stjarnor: 0, fel: 0, svarad: false, ljud: ljud };
+    S = { niva: 1, idx: 0, stjarnor: 0, fel: 0, placerade: 0, ljud: ljud };
     $("startskarm").hidden = true; $("nivaklar").hidden = true; $("slutskarm").hidden = true;
     $("spela").hidden = false;
     skicka("round_start");
@@ -331,5 +314,5 @@
     else { var u = nu(); if (u) prata(u.fraga); }
   });
 
-  window.__spel = { get S() { return S; }, starta: starta, visa: visa, svara: svara, nasta: nasta, items: items, nu: nu, rita: rita, SCENER: SCENER };
+  window.__spel = { get S() { return S; }, starta: starta, visa: visa, tryck: tryck, nasta: nasta, items: items, nu: nu, SCEN: SCEN };
 })();
